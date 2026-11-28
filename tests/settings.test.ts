@@ -2,9 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   API_KEY_LS_KEY,
   DEFAULT_SETTINGS,
-  coerceMaxTokens,
-  coerceModel,
-  coerceRecapsFolder,
+  SETTING_COERCERS,
   getApiKey,
   mergeSettings,
   setApiKey,
@@ -84,6 +82,8 @@ describe("mergeSettings", () => {
     expect(Object.keys(s).sort()).toEqual(["maxTokens", "model", "recapsFolder"]);
   });
 });
+
+const { model: coerceModel, maxTokens: coerceMaxTokens, recapsFolder: coerceRecapsFolder } = SETTING_COERCERS;
 
 describe("setting coercers", () => {
   it("trims the model and falls back to the default when emptied", () => {

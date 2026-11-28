@@ -77,14 +77,10 @@ export default class AzerPlugin extends Plugin {
     this.schemas = schemas;
     if (errors.length > 0) {
       console.warn(`Azer: ${errors.length} issue(s) in azer.yaml:`, errors);
-      const frag = new DocumentFragment();
-      frag.appendText(`Azer: ${errors.length} issue(s) in `);
-      const link = frag.createEl("a", { text: CONFIG_PATH, href: "#" });
-      link.addEventListener("click", (e) => {
-        e.preventDefault();
-        void this.openConfigFile();
-      });
-      frag.appendText(" — open it to fix (details in the developer console).");
+      const frag = this.configLink(
+        `Azer: ${errors.length} issue(s) in `,
+        " — open it to fix (details in the developer console).",
+      );
       new Notice(frag, 15000);
     }
 
@@ -112,6 +108,19 @@ export default class AzerPlugin extends Plugin {
     } else {
       new Notice(`${CONFIG_PATH} not found in this vault.`);
     }
+  }
+
+  /** `before`, a link that opens `azer.yaml`, then `after`. */
+  configLink(before: string, after: string): DocumentFragment {
+    const frag = new DocumentFragment();
+    frag.appendText(before);
+    const link = frag.createEl("a", { text: CONFIG_PATH, href: "#" });
+    link.addEventListener("click", (e) => {
+      e.preventDefault();
+      void this.openConfigFile();
+    });
+    frag.appendText(after);
+    return frag;
   }
 
   /** The `table` schema from azer.yaml, or the hardcoded fallback if deleted. */
