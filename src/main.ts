@@ -1,5 +1,6 @@
 import { type Editor, Notice, Plugin, TFile, normalizePath } from "obsidian";
 import { createTypedNote } from "./commands/newNote";
+import { errorMessage } from "./errors";
 import { makeObsidianPorts } from "./obsidianPorts";
 import { promptForNewNote } from "./nameModal";
 import type { TypeSchema } from "./schema/types";
@@ -140,7 +141,7 @@ export default class AzerPlugin extends Plugin {
       const folder = scopedFolder(result.campaign, schema.defaultFolder);
       await createTypedNote(this.ports, schema, result.name, folder);
     } catch (err) {
-      new Notice(err instanceof Error ? err.message : String(err));
+      new Notice(errorMessage(err));
     }
   }
 

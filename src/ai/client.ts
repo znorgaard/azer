@@ -1,4 +1,5 @@
 import type { RequestUrlParam } from "obsidian";
+import { errorMessage } from "../errors";
 import { buildRequest, type CompletionRequest, extractText } from "./request";
 
 /** Any AI request failure (HTTP error, empty response, network). */
@@ -21,8 +22,7 @@ export async function complete(fetcher: Fetcher, p: CompletionRequest): Promise<
   try {
     res = await fetcher(buildRequest(p));
   } catch (cause) {
-    const detail = cause instanceof Error ? cause.message : String(cause);
-    throw new AIError(`Network error: ${detail}`, { cause });
+    throw new AIError(`Network error: ${errorMessage(cause)}`, { cause });
   }
   if (res.status < 200 || res.status >= 300) {
     throw new AIError(`Anthropic API ${res.status}: ${shortMessage(res.json)}`);
