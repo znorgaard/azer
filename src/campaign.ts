@@ -3,15 +3,10 @@ export interface AzerNoteRef {
   path: string;
 }
 
-/**
- * The campaign a vault path belongs to: its first path segment, but only when
- * the path is nested (a campaign folder must contain the note). Returns null
- * for a root-level file like "Quests.md".
- */
+/** The first segment of a nested `path`, or null for a root-level file. */
 export function campaignOf(path: string): string | null {
   const slash = path.indexOf("/");
-  // > 0 (not !== -1): a leading-slash path is treated as root-level — "" would
-  // be a worse campaign name than null. Obsidian never produces leading slashes.
+  // > 0 so a leading-slash path counts as root-level.
   return slash > 0 ? path.slice(0, slash) : null;
 }
 
@@ -21,28 +16,15 @@ const byName = (a: string, b: string): number => a.localeCompare(b, undefined, {
 const EMPTY: ReadonlySet<string> = new Set();
 
 /**
- * The campaign a note path belongs to, mapping BOTH root-level notes and notes
- * that sit directly under one of Azer's own type/recap folders to the vault
- * root (""). This is the single definition of "which campaign owns this note",
- * shared by detection, the picker, and the recap filter — so "vault root" means
- * the same thing everywhere. `exclude` holds the **lower-cased** type/recap
- * folder names (see `typeFolderNames`); the first segment is lower-cased for the
- * membership test so the match is case-insensitive, but a real campaign is
- * returned in its original casing. (Deliberate tradeoff: on a case-sensitive
- * filesystem a campaign folder whose name case-insensitively equals a type
- * folder is treated as that type folder — an inherently ambiguous setup.)
+ * The campaign that owns `path`, or "" for root-level notes and notes under an excluded folder.
+ * `exclude` holds lower-cased folder names (see `typeFolderNames`), matched case-insensitively; the campaign keeps its casing.
  */
 export function effectiveCampaign(path: string, exclude: ReadonlySet<string> = EMPTY): string {
   const c = campaignOf(path);
   return c === null || exclude.has(c.toLowerCase()) ? "" : c;
 }
 
-/**
- * Distinct campaigns that own at least one Azer note, sorted case-insensitively.
- * Root-level notes and notes under an excluded type/recap folder belong to the
- * vault root and contribute no campaign — so a flat pre-feature vault, whose
- * notes sit directly in type folders, yields none.
- */
+/** Distinct campaigns that own at least one of `notes`, sorted case-insensitively. */
 export function detectCampaigns(notes: readonly AzerNoteRef[], exclude: ReadonlySet<string> = EMPTY): string[] {
   const seen = new Set<string>();
   for (const note of notes) {
@@ -52,18 +34,11 @@ export function detectCampaigns(notes: readonly AzerNoteRef[], exclude: Readonly
   return [...seen].sort(byName);
 }
 
-/**
- * Build the in-campaign folder for a type folder. A blank campaign yields the
- * bare type folder (back-compat / a vault with no campaigns). Each side is
- * split on "/" and its segments trimmed; empty, "." and ".." segments are
- * dropped — so stray slashes, surrounding whitespace, and path-traversal
- * attempts in a typed-in campaign name can never leak a leading/double slash
- * or escape the vault.
- */
+/** `typeFolder` inside `campaign` (either may be blank), sanitized so it stays in the vault. */
 export function scopedFolder(campaign: string, typeFolder: string): string {
   const c = sanitizeFolder(campaign);
   const f = sanitizeFolder(typeFolder);
-  if (f === "") return c; // blank type folder → just the campaign (no trailing slash)
+  if (f === "") return c;
   return c === "" ? f : `${c}/${f}`;
 }
 
@@ -86,13 +61,8 @@ export interface PickerState {
 }
 
 /**
- * The option list and preselected value for the campaign picker. Options are
- * `VAULT_ROOT_LABEL` followed by the detected campaigns plus the active note's
- * campaign (deduped, sorted; a campaign folder literally named the sentinel is
- * dropped from the list — its notes are effectively unreachable via the picker).
- * The selection is the active note's campaign when it is a real campaign
- * (present and not an excluded type folder), else the vault-root entry — so the
- * picker never silently preselects a stray folder.
+ * Picker options (the vault root, then `detected` plus the active note's campaign, sorted)
+ * and the preselected value: the active note's campaign, else the vault root.
  */
 export function pickerState(
   detected: readonly string[],
@@ -102,8 +72,7 @@ export function pickerState(
   const activeCampaign = activePath !== null ? effectiveCampaign(activePath, exclude) : "";
   const set = new Set<string>(detected);
   if (activeCampaign !== "") set.add(activeCampaign);
-  // Drop the sentinel from real campaigns so a folder literally named
-  // "(Vault root)" can't show up twice; it is the explicit first option only.
+  // A folder literally named the sentinel would otherwise appear twice.
   const campaigns = [...set].filter((c) => c !== VAULT_ROOT_LABEL).sort(byName);
   const options = [VAULT_ROOT_LABEL, ...campaigns];
   return { options, selected: activeCampaign !== "" ? activeCampaign : VAULT_ROOT_LABEL };
@@ -118,12 +87,7 @@ export function campaignPicker(
   return pickerState(detectCampaigns(refs, exclude), activePath, exclude);
 }
 
-/**
- * Map a picker field value to a campaign folder: the vault-root label (or a
- * blank entry) becomes "" (root → bare type folder); any other value is reduced
- * to its first sanitized path segment, so a stray `Enyr/Sub` scopes and files
- * to the same single campaign `Enyr`.
- */
+/** The campaign folder for a picker value: "" for the vault root or a blank, else its first sanitized segment. */
 export function campaignFromPick(value: string): string {
   if (value.trim() === VAULT_ROOT_LABEL) return "";
   return sanitizeFolder(value).split("/")[0];

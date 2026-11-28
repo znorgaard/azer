@@ -34,11 +34,7 @@ export default class AzerPlugin extends Plugin {
     });
     this.addSettingTab(new AzerSettingTab(this.app, this));
 
-    // Resolving note types reads azer.yaml, but the vault file index isn't
-    // reliably populated during onload — getAbstractFileByPath can return null
-    // for an existing file, sending loadNoteTypes down the seed path where
-    // create() throws "already exists" and every "New X" command is lost. Defer
-    // to onLayoutReady, when the index is ready (fires immediately if already).
+    // The vault index isn't ready during onload, so an existing azer.yaml can look missing.
     this.app.workspace.onLayoutReady(() => void this.registerNoteTypes());
   }
 
@@ -55,9 +51,7 @@ export default class AzerPlugin extends Plugin {
       new Notice(frag, 15000);
     }
 
-    // ponytail: type commands are registered here, so a newly added type gets
-    // its "New X" command only after the next reload. Live re-registration
-    // would need Obsidian's private app.commands API — not worth the review risk.
+    // New types get a command only after a reload; re-registering live needs a private API.
     for (const schema of this.schemas) {
       this.addCommand({
         id: `new-${schema.azerType}`,
@@ -67,11 +61,7 @@ export default class AzerPlugin extends Plugin {
     }
   }
 
-  /**
-   * Open `azer.yaml` in a new tab. Obsidian's editor is Markdown-only, so a
-   * YAML-editor community plugin renders it in-app; otherwise Obsidian hands it
-   * to the default app. Called from the settings link and the error notice.
-   */
+  /** Open `azer.yaml` in a new tab, or in the default app without a YAML editor plugin. */
   async openConfigFile(): Promise<void> {
     const file = this.app.vault.getAbstractFileByPath(normalizePath(CONFIG_PATH));
     if (file instanceof TFile) {
@@ -101,10 +91,7 @@ export default class AzerPlugin extends Plugin {
 
   /** Lower-cased folder names Azer owns — excluded from the campaign picker. */
   folderExclusions(): ReadonlySet<string> {
-    // Include the table fallback folder so a vault that deleted the `table` type
-    // (Generate Table still writes there via TABLE_SCHEMA) doesn't surface
-    // Tables/ as a campaign. When the `table` type is present its folder appears
-    // twice; typeFolderNames' Set collapses the duplicate.
+    // Generate table still writes to the fallback folder when the `table` type is deleted.
     return typeFolderNames([
       ...this.schemas.map((s) => s.defaultFolder),
       this.tableSchema().defaultFolder,

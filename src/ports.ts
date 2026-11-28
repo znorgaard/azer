@@ -3,10 +3,7 @@ export interface NoteHandle {
   path: string;
 }
 
-/**
- * The single seam between Azer's domain logic and Obsidian. Implemented over
- * the real `App` in `obsidianPorts.ts`, and in-memory in tests (`FakePorts`).
- */
+/** The seam between domain logic and Obsidian; `FakePorts` implements it in tests. */
 export interface NotePorts {
   folderExists(path: string): boolean;
   createFolder(path: string): Promise<void>;

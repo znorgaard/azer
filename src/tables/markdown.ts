@@ -1,11 +1,7 @@
 import { apportion, apportionPool, formatRange } from "./apportion";
 import { dieLabel, parseTable } from "./parse";
 
-/**
- * Build the physical-die lookup for an `azer-table` block as a Markdown string.
- * On any parse/apportion error, returns a `[!warning]` callout instead — the
- * block always renders something readable, never throws or blanks.
- */
+/** An `azer-table` block's lookup as a Markdown table, or a warning callout on error. */
 export function azerTableMarkdown(source: string): string {
   const parsed = parseTable(source);
   if (!parsed.ok) return warningCallout(parsed.error);
@@ -28,9 +24,7 @@ function warningCallout(message: string): string {
   return `> [!warning] Azer table\n> ${message}`;
 }
 
-// `|` is the only character that needs escaping in a Markdown table cell.
-// This also turns a `[[page|alias]]` wikilink into `[[page\|alias]]`, which is
-// the correct in-table syntax — Obsidian still renders it as the aliased link.
+// Escaping `|` also gives the in-table form of an aliased wikilink.
 function escapeCell(text: string): string {
   return text.replace(/\|/g, "\\|");
 }

@@ -20,12 +20,7 @@ function labelFromId(id: string): string {
     .join(" ");
 }
 
-/**
- * Validate the plain value produced by `parseYaml` into note-type schemas.
- * Resilient: one bad entry (or field) is reported and skipped; the rest load.
- * The Obsidian layer parses YAML and passes the result here so this module
- * stays obsidian-free and unit-testable.
- */
+/** Note types from parsed `azer.yaml`; bad entries and fields are reported and skipped. */
 export function validateCustomTypes(parsed: unknown): CustomTypesResult {
   const types: TypeSchema[] = [];
   const errors: string[] = [];
@@ -50,8 +45,6 @@ export function validateCustomTypes(parsed: unknown): CustomTypesResult {
       errors.push(`Entry ${i + 1}: id must be a non-empty string.`);
       return;
     }
-    // Trim like label/folder/key so a quoted `id: "faction "` doesn't fail the
-    // kebab check with a message that looks like it should have passed.
     const id = rawId.trim();
     if (!KEBAB.test(id)) {
       errors.push(`${id}: id must be kebab-case (lowercase letters, digits, hyphens).`);
@@ -63,8 +56,7 @@ export function validateCustomTypes(parsed: unknown): CustomTypesResult {
     }
     seen.add(id);
 
-    // A present-but-wrong-type label/folder/body is a mistake worth surfacing —
-    // otherwise it silently falls back and the user wonders where their body went.
+    // Report a wrong-typed value rather than silently using the default.
     if (entry.label !== undefined && typeof entry.label !== "string") {
       errors.push(`${id}: label must be a string.`);
     }
@@ -103,9 +95,7 @@ export function validateCustomTypes(parsed: unknown): CustomTypesResult {
             errors.push(`${id}: duplicate field key "${key}".`);
             return;
           }
-          // Report a present-but-wrong-type `list` like the label/folder/body
-          // checks above, so a `list: "true"` string doesn't silently become a
-          // scalar; the field is still built (only `list: true` makes a list).
+          // A non-boolean `list` is reported; the field is still built as a scalar.
           if (f.list !== undefined && typeof f.list !== "boolean") {
             errors.push(`${id}: field "${key}" list must be true or false.`);
           }

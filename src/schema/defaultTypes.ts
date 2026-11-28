@@ -1,11 +1,6 @@
 import type { TypeSchema } from "./types";
 
-/**
- * The `table` schema, hardcoded as a fallback for the AI "Generate Table"
- * command. That command must create a `table` note even if the user has
- * deleted the `table` entry from `azer.yaml`, so it can't depend on the file.
- * Kept in sync with the `table` entry in DEFAULT_TYPES_YAML by a test.
- */
+/** The `table` type Generate table falls back to when `azer.yaml` has none; a test keeps it in sync with the seed. */
 export const TABLE_SCHEMA: TypeSchema = {
   azerType: "table",
   label: "Table",
@@ -42,12 +37,7 @@ function indent(text: string, pad: string): string {
   return text.replace(/^(?=.)/gm, pad);
 }
 
-/**
- * Written verbatim to `azer.yaml` at the vault root on first run (when the file
- * is absent). The source of truth for note types thereafter — users edit,
- * add, or delete entries freely. Deleting the whole file re-seeds this on the
- * next reload; an empty list (`[]`) is respected as "no note types".
- */
+/** The seed written to `azer.yaml` when the file is absent. */
 export const DEFAULT_TYPES_YAML = `# Azer note types — edit this file to add, change, or remove note types.
 # Each entry needs a kebab-case \`id\`. Everything else is optional:
 #   label   human name for the "New X" command   (default: Title-Cased id)
