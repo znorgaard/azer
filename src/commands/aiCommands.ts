@@ -1,9 +1,10 @@
 import { type App, Modal, Notice, type RequestUrlParam, Setting, requestUrl } from "obsidian";
 import { AIError, type Complete, type FetchResult, complete } from "../ai/client";
+import { UNSAFE_CHARS_LABEL, isFileSafeName } from "../fileNames";
 import { fencedAzerTable, generateTable } from "../ai/generateTable";
 import { recap } from "../ai/recap";
-import { type AdventureLogNote, forCampaign, selectForRecap, stripFrontmatter } from "../notes/adventureLog";
-import { createTypedNote } from "./newNote";
+import { type AdventureLogNote, forCampaign, recapTitle, selectForRecap, stripFrontmatter } from "../notes/adventureLog";
+import { createTypedNote, notePath } from "./newNote";
 import { makeObsidianPorts } from "../obsidianPorts";
 import { getApiKey } from "../settings";
 import { AZER_TYPE_KEY } from "../schema/frontmatter";
@@ -55,12 +56,21 @@ export function registerAiCommands(plugin: AzerPlugin): void {
       const { refs, activePath } = campaignContext(plugin.app);
       const state = campaignPicker(refs, activePath, plugin.folderExclusions());
       promptForTable(plugin.app, state, async ({ name, prompt, campaign }) => {
+        const ports = makeObsidianPorts(plugin.app);
+        const schema = plugin.tableSchema();
+        const folder = scopedFolder(campaign, schema.defaultFolder);
+        const path = notePath(folder, name);
+        if (ports.fileExists(path)) {
+          new Notice(`A note already exists at ${path}`);
+          return;
+        }
+        if (!isFileSafeName(name)) {
+          new Notice(`A table name can't contain control characters or any of: ${UNSAFE_CHARS_LABEL}`);
+          return;
+        }
         const notice = new Notice("Generating table…", 0);
         try {
           const body = fencedAzerTable(await generateTable(ask, prompt));
-          const ports = makeObsidianPorts(plugin.app);
-          const schema = plugin.tableSchema();
-          const folder = scopedFolder(campaign, schema.defaultFolder);
           await createTypedNote(ports, schema, name, folder, body);
         } catch (err) {
           new Notice(err instanceof AIError ? err.message : String(err));
@@ -92,8 +102,7 @@ export function registerAiCommands(plugin: AzerPlugin): void {
           const ports = makeObsidianPorts(plugin.app);
           const folder = scopedFolder(campaign, plugin.settings.recapsFolder);
           if (!ports.folderExists(folder)) await ports.createFolder(folder);
-          const title = `Recap ${selected[0].date} to ${selected[selected.length - 1].date}`;
-          const handle = await ports.createFile(uniqueNotePath(ports, folder, title), summary);
+          const handle = await ports.createFile(uniqueNotePath(ports, folder, recapTitle(selected)), summary);
           await ports.openFile(handle);
         } catch (err) {
           new Notice(err instanceof AIError ? err.message : String(err));
@@ -107,9 +116,9 @@ export function registerAiCommands(plugin: AzerPlugin): void {
 
 /** A vault path under `folder` for `title` that doesn't collide (suffixes " 2", " 3", …). */
 function uniqueNotePath(ports: NotePorts, folder: string, title: string): string {
-  let path = `${folder}/${title}.md`;
+  let path = notePath(folder, title);
   for (let i = 2; ports.fileExists(path); i++) {
-    path = `${folder}/${title} ${i}.md`;
+    path = notePath(folder, `${title} ${i}`);
   }
   return path;
 }

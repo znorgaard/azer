@@ -23,7 +23,7 @@ export async function createTypedNote(
   const trimmed = name.trim();
   if (trimmed === "") throw new Error("Note name is required");
 
-  const path = `${folder}/${trimmed}.md`;
+  const path = notePath(folder, trimmed);
   if (ports.fileExists(path)) {
     throw new Error(`A note already exists at ${path}`);
   }
@@ -37,4 +37,9 @@ export async function createTypedNote(
   });
   await ports.openFile(handle);
   return handle;
+}
+
+/** The vault path of the note named `name` in `folder`. */
+export function notePath(folder: string, name: string): string {
+  return `${folder}/${name.trim()}.md`;
 }
