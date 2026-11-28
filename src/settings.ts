@@ -39,12 +39,7 @@ function coerceMaxTokens(value: unknown): number {
   return Number.isFinite(n) && n >= 1 ? n : DEFAULT_SETTINGS.maxTokens;
 }
 
-/**
- * The top-level folder names Azer owns. The picker and recap
- * filter exclude them so a flat vault doesn't surface its type folders as
- * campaigns. Each folder is reduced to its first path segment (so a nested
- * "Types/NPCs" still excludes "Types").
- */
+/** The lower-cased first path segment of each folder, for excluding Azer's own folders as campaigns. */
 export function typeFolderNames(folders: readonly string[]): ReadonlySet<string> {
   const names = new Set<string>();
   for (const folder of folders) {

@@ -3,15 +3,8 @@ import type { TypeSchema } from "../schema/types";
 import type { NoteHandle, NotePorts } from "../ports";
 
 /**
- * Create a new typed note: ensure the folder, write the body (a `body` override
- * or the schema's starter template), stamp frontmatter (`azer-type` + defaults),
- * and open it. Refuses to overwrite an existing note (surfacing the native
- * conflict rather than clobbering).
- *
- * `folder` is caller-supplied (e.g. `schema.defaultFolder`, campaign-scoped) and assumed
- * valid. If `processFrontmatter` fails after the file is created, the note is
- * left with the body but no frontmatter — the same partially-created state
- * Obsidian itself would leave on a write failure.
+ * Create and open a `schema` note named `name` in `folder`, with `body` or the schema's template and stamped frontmatter.
+ * Throws if the note already exists.
  */
 export async function createTypedNote(
   ports: NotePorts,

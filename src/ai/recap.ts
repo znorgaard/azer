@@ -17,11 +17,7 @@ export function formatNotesForRecap(notes: AdventureLogNote[]): string {
   return notes.map((n) => `## ${n.title} (${n.date})\n\n${n.body}`).join("\n\n---\n\n");
 }
 
-/**
- * Summarize the given adventure-log notes (expected oldest-first, non-empty —
- * the command guards on "no notes") into a bulleted Markdown recap, grounded
- * strictly in the provided notes (no fabrication; see RECAP_SYSTEM).
- */
+/** A bulleted Markdown recap of `notes` (oldest first, non-empty). */
 export async function recap(complete: Complete, notes: AdventureLogNote[]): Promise<string> {
   const user =
     `Summarize these ${notes.length} session note(s) using only what is written below. ` +

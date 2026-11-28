@@ -10,17 +10,11 @@ export type ApportionResult =
   | { ok: false; error: string };
 
 /**
- * Scale entry weights onto a die's faces. Every entry gets >=1 face; the
- * surplus faces are distributed by largest-remainder, ties breaking toward the
- * later (higher) entry. `ranges[i]` corresponds to `weights[i]`, in order.
- *
- * Precondition: `die` is a positive integer and each weight is a positive
- * integer (as produced by `parseTable`); `total` is therefore always > 0.
+ * Split a die's faces among positive integer `weights`, at least one face each; `ranges[i]` is for `weights[i]`.
+ * Surplus faces go by largest remainder, ties to the later entry.
  */
 export function apportion(die: number, weights: readonly number[]): ApportionResult {
   const n = weights.length;
-  // Defensive: parseTable already guarantees >=1 entry, so this is unreachable
-  // from the renderer — it just keeps apportion safe as a standalone function.
   if (n === 0) return { ok: false, error: "This table has no entries." };
   if (die < n) {
     return {
@@ -34,8 +28,7 @@ export function apportion(die: number, weights: readonly number[]): ApportionRes
   const extra = weights.map((w) => Math.floor((surplus * w) / total));
   const leftover = surplus - extra.reduce((a, b) => a + b, 0);
 
-  // Largest remainder wins a leftover face; ties go to the later index. Compare
-  // INTEGER remainders ((surplus*w) % total) — float fracs can tie-misorder by a ULP.
+  // Integer remainders, since float fractions can misorder ties.
   const byRemainder = weights
     .map((w, i) => ({ i, rem: (surplus * w) % total }))
     .sort((a, b) => b.rem - a.rem || b.i - a.i);
@@ -53,11 +46,7 @@ export function apportion(die: number, weights: readonly number[]): ApportionRes
   return { ok: true, ranges };
 }
 
-/**
- * Ways to roll each sum of `n` dice of `m` faces, indexed by sum from the
- * minimum (`n`) up. `combos(2, 6)[0]` is the ways to roll a 2 (one), the peak
- * is the median sum. The total across the array is `m ** n`.
- */
+/** Ways to roll each sum of `n` dice with `m` faces, indexed from the minimum sum `n`. */
 export function combos(n: number, m: number): number[] {
   let ways = [1]; // zero dice: one way to roll a sum of 0
   for (let d = 0; d < n; d++) {
@@ -71,10 +60,8 @@ export function combos(n: number, m: number): number[] {
 }
 
 /**
- * Assign entries to contiguous bands of a dice pool's sum axis, weighted by the
- * probability mass of each sum (not an even spread) — so an entry's share of
- * the bell curve tracks its weight. Each entry gets >=1 distinct sum;
- * `ranges[i]` (in sum values, e.g. 2..12 for 2d6) corresponds to `weights[i]`.
+ * Split a pool's sums into contiguous bands whose probability tracks `weights`, at least one sum each.
+ * `ranges[i]` is for `weights[i]` and holds sum values (2–12 for 2d6), not indices.
  */
 export function apportionPool(
   n: number,
@@ -109,19 +96,11 @@ export function apportionPool(
     if (i === nEntries - 1) {
       e = K - 1; // the last entry mops up the tail
     } else {
-      // Cut at the sum index whose cumulative mass lands *closest* to this
-      // entry's target share — so equal weights split the bell curve evenly
-      // (2d6 → 2–6/7–12) rather than always overshooting the median.
-      // Note: ties round *down* here (toward the earlier entry), the opposite
-      // of `apportion`, which hands a leftover face to the *later* entry.
-      // ponytail: float target is fine — the mass is integer, and any rounding
-      // wobble only shifts a boundary by one sum on absurd pools.
+      // Cut where cumulative mass is nearest this entry's target; ties go to the earlier entry.
       const target = (total * cumWeight) / totalWeight;
       let j = prev + 1;
       while (j < K - 1 && prefixMass[j] < target) j++;
-      // j is the first index reaching/exceeding target; j-1 undershoots it.
-      // Prefer the nearer of the two (ties round down), but never below the
-      // entry's own first sum (prev + 1).
+      // Step back to j-1 when it is as close, but never below this entry's first sum.
       if (j > prev + 1 && target - prefixMass[j - 1] <= prefixMass[j] - target) {
         j -= 1;
       }

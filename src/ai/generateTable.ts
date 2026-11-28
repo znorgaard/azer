@@ -25,11 +25,7 @@ export function sanitizeTableBody(text: string): string {
   return (fenced ? fenced[1] : t).trim();
 }
 
-/**
- * Returns `current` if it already fits `entryCount`; otherwise the smallest die
- * in VALID_DICE whose face count is ≥ `entryCount`. Returns `null` when
- * `entryCount > 100` (no standard die fits).
- */
+/** `current` if it fits `entryCount`, else the smallest standard die that does, or null if none does. */
 export function chooseDie(current: Die, entryCount: number): Die | null {
   if (current >= entryCount) return current;
   for (const d of VALID_DICE) {
@@ -54,20 +50,12 @@ function poolSums(die: DieSpec): number {
 
 type RepairResult = { ok: true; body: string } | { ok: false; error: string };
 
-/**
- * Sanitize the model output, parse it, settle on a die that fits the entry
- * count (keeping a valid pool, else bumping to a single die that fits), and
- * re-render a clean, validated azer-table body. Only genuinely malformed output
- * (unknown/duplicate die, no entries, >100 entries) fails — a die that's merely
- * too small for the entries is repaired, not rejected.
- */
+/** Re-render the model's table on a die that fits its entries; fails only on malformed output. */
 function repairTable(text: string): RepairResult {
   const parsed = parseTable(sanitizeTableBody(text));
   if (!parsed.ok) return { ok: false, error: parsed.error };
 
-  // Keep a pool the model chose if it has room for every entry; otherwise (a
-  // single die, or a pool with fewer sums than entries) fall back to the
-  // smallest single die that fits — the same silent repair single dice get.
+  // Keep the model's pool if it fits; otherwise use the smallest single die that does.
   const spec = parsed.table.die;
   const entryCount = parsed.table.entries.length;
   let die: DieSpec;
@@ -84,11 +72,7 @@ function repairTable(text: string): RepairResult {
   return { ok: true, body: renderBody(die, parsed.table.entries) };
 }
 
-/**
- * Ask the model for a random table body and turn it into a valid azer-table body
- * via {@link repairTable}. One retry with the error fed back; otherwise fail hard
- * so a malformed table never lands.
- */
+/** A valid azer-table body from the model, retrying once with the error; throws AIError if both fail. */
 export async function generateTable(complete: Complete, prompt: string): Promise<string> {
   const user = `Generate a random table about: ${prompt}`;
 

@@ -3,16 +3,8 @@ import type { TypeSchema } from "./types";
 export const AZER_TYPE_KEY = "azer-type";
 
 /**
- * Compute the frontmatter keys to assign for a note of `schema`'s type.
- *
- * Always sets `azer-type` to the schema's value (authoritative discriminator).
- * Adds each schema field at its default ONLY if the key is absent from
- * `existing`, so hand-authored values are never overwritten on convert.
- * Array defaults are returned as fresh copies.
- *
- * @example
- *   // Merge into a note's existing frontmatter — existing fields survive:
- *   Object.assign(fm, planFrontmatter(schema, fm));
+ * Keys to merge into a `schema` note's frontmatter: `azer-type`, plus each field's default that `existing` lacks.
+ * Array defaults are fresh copies.
  */
 export function planFrontmatter(
   schema: TypeSchema,

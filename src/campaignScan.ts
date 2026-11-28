@@ -2,11 +2,7 @@ import type { App } from "obsidian";
 import type { AzerNoteRef } from "./campaign";
 import { AZER_TYPE_KEY } from "./schema/frontmatter";
 
-/**
- * Read the data the campaign picker needs from the live vault: a ref for every
- * Azer note (those carrying an `azer-type` frontmatter key), and the active
- * file's path (for the default selection).
- */
+/** A ref for every note with an `azer-type`, and the active file's path. */
 export function campaignContext(app: App): { refs: AzerNoteRef[]; activePath: string | null } {
   const refs: AzerNoteRef[] = [];
   for (const file of app.vault.getMarkdownFiles()) {

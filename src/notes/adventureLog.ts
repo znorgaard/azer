@@ -9,12 +9,7 @@ export interface AdventureLogNote {
   path: string;
 }
 
-/**
- * The notes that belong to `campaign`, using the same vault-root rule as the
- * picker: a note under a root-level type folder (named in `exclude`, which must
- * hold lower-cased names — see `typeFolderNames`) belongs to the vault root
- * (""), so a flat-vault recap of "" still finds its logs.
- */
+/** The notes owned by `campaign`, per {@link effectiveCampaign}. */
 export function forCampaign(
   notes: readonly AdventureLogNote[],
   campaign: string,
@@ -23,11 +18,7 @@ export function forCampaign(
   return notes.filter((n) => effectiveCampaign(n.path, exclude) === campaign);
 }
 
-/**
- * The `n` most recent notes by `date`, returned oldest-first (ready to feed a
- * recap). Does not mutate the input. ISO `YYYY-MM-DD` dates sort
- * lexicographically; ties preserve insertion order (stable sort).
- */
+/** The `n` most recent notes by `date`, oldest first; ties keep input order. */
 export function selectForRecap(notes: AdventureLogNote[], n: number): AdventureLogNote[] {
   if (n <= 0) return [];
   const oldestFirst = [...notes].sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
@@ -35,12 +26,8 @@ export function selectForRecap(notes: AdventureLogNote[], n: number): AdventureL
 }
 
 /**
- * Strip a leading `---` … `---` YAML frontmatter block from note text.
- *
- * Tolerant of real-world notes: a leading UTF-8 BOM and any blank lines before
- * the opening `---` are skipped (Obsidian ignores frontmatter that isn't at the
- * very top, but the raw text still carries it, so recaps must not). CRLF-safe.
- * Returns the text unchanged when there is no complete frontmatter block.
+ * `text` without its leading `---` frontmatter block, skipping a BOM and blank lines before it.
+ * Returns `text` unchanged when there is no complete block.
  */
 export function stripFrontmatter(text: string): string {
   // Strip a leading BOM up front: the `---` check below is exact and won't trim it off.

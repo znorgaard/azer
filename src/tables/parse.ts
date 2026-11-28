@@ -29,9 +29,7 @@ const DIE_LINE = /^\s*die\s*:(.*)$/i;
 const DIE_VALUE = /^(\d*)d(\d+)$/; // optional dice count, then dN — "d20" or "2d6"
 const WEIGHT_PREFIX = /^(\d+)x\s+(.+)$/;
 
-// A real table never pools more than a few dice; cap `n` so a typo like
-// `die: 200000d20` can't drive combos() into unbounded work on the render
-// thread (its cost grows with both the dice count and the widening sum axis).
+// Bounds combos() work on the render thread for typos like `die: 200000d20`.
 const MAX_POOL_DICE = 100;
 
 /** The die's display label: `d20` for a single die, `2d6` for a pool. */

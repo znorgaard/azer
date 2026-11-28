@@ -4,10 +4,8 @@ import { Setting } from "obsidian";
 let datalistSeq = 0;
 
 /**
- * Add a "Campaign" combo box to a modal body: a text input backed by a
- * `<datalist>` of `state.options`, preset to `state.selected`, that also
- * accepts a typed-in new campaign name. Returns a getter for the current
- * trimmed value. `onEnter`, when provided, fires on Enter in the field.
+ * Add a Campaign field preset to `state.selected` and suggesting `state.options`; returns a getter for its trimmed value.
+ * `onEnter` fires on Enter in the field.
  */
 export function addCampaignField(
   containerEl: HTMLElement,
@@ -18,9 +16,7 @@ export function addCampaignField(
   new Setting(containerEl).setName("Campaign").addText((text) => {
     text.setPlaceholder("Campaign (new or existing)").setValue(state.selected).onChange((v) => (value = v));
     const listId = `azer-campaigns-${datalistSeq++}`;
-    // Build the <datalist> in the input's own document (popout-window safe) via
-    // Obsidian's createEl helper; it's linked to the input by id, so its DOM
-    // position doesn't matter and it's cleaned up with the rest of containerEl.
+    // createEl keeps the datalist in the input's own document, so popout windows work.
     const datalist = containerEl.createEl("datalist", { attr: { id: listId } });
     for (const opt of state.options) {
       datalist.createEl("option", { value: opt });

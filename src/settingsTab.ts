@@ -37,17 +37,13 @@ export class AzerSettingTab extends PluginSettingTab {
     super(app, plugin);
   }
 
-  /**
-   * Declarative settings for Obsidian 1.13+, which renders these definitions
-   * (skipping display()) and indexes them for settings search.
-   */
+  /** Declarative settings, rendered and searchable in Obsidian 1.13+. */
   getSettingDefinitions(): SettingDefinitionItem<keyof AzerSettings>[] {
     return [
       {
         ...LABELS.apiKey,
         aliases: ["claude", "anthropic"],
-        // The key lives in device-local storage, not plugin settings, so it
-        // can't be a plain control binding — see renderApiKeyControl.
+        // The key lives in device-local storage, so it can't bind to a settings key.
         render: (setting: Setting) => this.renderApiKeyControl(setting),
       },
       {
@@ -102,11 +98,7 @@ export class AzerSettingTab extends PluginSettingTab {
     });
   }
 
-  /**
-   * Imperative fallback for Obsidian < 1.13, which never calls
-   * getSettingDefinitions(). Newer versions render the definitions above and
-   * skip display() entirely.
-   */
+  /** Fallback for Obsidian < 1.13, which doesn't call getSettingDefinitions(). */
   display(): void {
     const { containerEl } = this;
     containerEl.empty();

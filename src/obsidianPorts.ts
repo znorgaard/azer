@@ -12,8 +12,7 @@ export function makeObsidianPorts(app: App): NotePorts {
       return app.vault.getAbstractFileByPath(normalizePath(path)) instanceof TFolder;
     },
     async createFolder(path) {
-      // Obsidian throws if the folder already exists; callers
-      // (createTypedNote) guard with folderExists first.
+      // Throws if the folder exists; callers check folderExists first.
       await app.vault.createFolder(normalizePath(path));
     },
     fileExists(path) {
@@ -30,8 +29,7 @@ export function makeObsidianPorts(app: App): NotePorts {
     },
     async openFile(handle) {
       const file = fileAt(handle.path);
-      // Open in a new tab: preserves the user's current view without
-      // spawning a fresh split pane on every "New X" command.
+      // A new tab keeps the user's current view.
       if (file) await app.workspace.getLeaf("tab").openFile(file);
     },
   };
