@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { parseTable } from "../src/tables/parse";
+import { dieLabel, isDieLine, parseTable } from "../src/tables/parse";
 
 function ok(source: string) {
   const r = parseTable(source);
@@ -73,5 +73,20 @@ describe("parseTable", () => {
   it("errors when there are no entries", () => {
     expect(err("die: d20")).toMatch(/no entries/);
     expect(err("")).toMatch(/no entries/);
+  });
+});
+
+describe("dieLabel", () => {
+  it("labels a single die and a pool", () => {
+    expect(dieLabel({ n: 1, m: 20 })).toBe("d20");
+    expect(dieLabel({ n: 2, m: 6 })).toBe("2d6");
+  });
+});
+
+describe("isDieLine", () => {
+  it("matches a die directive however it is spaced or cased", () => {
+    expect(isDieLine("die: d6")).toBe(true);
+    expect(isDieLine("  DIE : 2d6")).toBe(true);
+    expect(isDieLine("dies of poison")).toBe(false);
   });
 });

@@ -9,9 +9,6 @@ const UNKNOWN_DIE = "die: d7\nGoblins\nBandits"; // unknown die value → unrepa
 const NO_ENTRIES = "die: d20"; // a die line but no outcomes → unrepairable
 const TOO_SMALL = "die: d4\nalpha\nbeta\ngamma\ndelta\nepsilon"; // 5 entries on a d4 → repairable
 const FENCED = "```azer-table\ndie: d6\n3x Bandits\nA dragon\nNothing happens\n```";
-// A `1x die: …` line parses to a weight-1 entry whose text is a `die:` directive,
-// so the reconstructed body has two `die:` lines — caught by the re-render recheck.
-const DIE_ENTRY = "die: d4\n1x die: roll for poison";
 
 /** A fake Complete that returns queued responses and records the prompts seen. */
 function fakeComplete(responses: string[]) {
@@ -106,11 +103,12 @@ describe("generateTable", () => {
     expectValid(body);
   });
 
-  it("rejects an entry whose text is a die: directive (re-render recheck is live)", async () => {
-    const { fn } = fakeComplete([DIE_ENTRY, DIE_ENTRY]);
-    const err = await generateTable(fn, "x").catch((e: unknown) => e);
-    expect(err).toBeInstanceOf(AIError);
-    expect((err as Error).message).toContain("more than one");
+  it("preserves a weight-1 entry whose text is a die: line (round-trip guard)", async () => {
+    const { fn, users } = fakeComplete(["die: d4\n1x die: roll for poison"]);
+    const body = await generateTable(fn, "x");
+    expect(body).toBe("die: d4\n1x die: roll for poison");
+    expect(users).toHaveLength(1);
+    expectValid(body);
   });
 
   it("retries once on an unrepairable parse error, then returns the valid retry", async () => {
