@@ -1,5 +1,6 @@
 import { type App, Modal, Notice, type RequestUrlParam, Setting, requestUrl } from "obsidian";
-import { AIError, type Complete, type FetchResult, complete } from "../ai/client";
+import { type Complete, type FetchResult, complete } from "../ai/client";
+import { errorMessage } from "../errors";
 import { UNSAFE_CHARS_LABEL, isFileSafeName } from "../fileNames";
 import { fencedAzerTable, generateTable } from "../ai/generateTable";
 import { recap } from "../ai/recap";
@@ -17,14 +18,11 @@ import { addCampaignField } from "../ui/campaignField";
 /** Adapt Obsidian's requestUrl to the client's Fetcher. */
 async function obsidianFetch(req: RequestUrlParam): Promise<FetchResult> {
   const res = await requestUrl(req);
-  // `res.json` is a getter that throws on a non-JSON body (e.g. an HTML 5xx from
-  // a proxy). Read it defensively so the HTTP status still surfaces as an
-  // "Anthropic API <status>" error rather than being mis-reported as a network error.
   let json: unknown = null;
   try {
     json = res.json;
   } catch {
-    json = null;
+    // Non-JSON body (e.g. an HTML 5xx); keep the status so it reports as an API error.
   }
   return { status: res.status, json };
 }
@@ -73,7 +71,7 @@ export function registerAiCommands(plugin: AzerPlugin): void {
           const body = fencedAzerTable(await generateTable(ask, prompt));
           await createTypedNote(ports, schema, name, folder, body);
         } catch (err) {
-          new Notice(err instanceof AIError ? err.message : String(err));
+          new Notice(errorMessage(err));
         } finally {
           notice.hide();
         }
@@ -105,7 +103,7 @@ export function registerAiCommands(plugin: AzerPlugin): void {
           const handle = await ports.createFile(uniqueNotePath(ports, folder, recapTitle(selected)), summary);
           await ports.openFile(handle);
         } catch (err) {
-          new Notice(err instanceof AIError ? err.message : String(err));
+          new Notice(errorMessage(err));
         } finally {
           notice.hide();
         }
