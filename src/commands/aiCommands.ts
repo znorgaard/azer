@@ -5,14 +5,12 @@ import { UNSAFE_CHARS_LABEL, isFileSafeName } from "../fileNames";
 import { fencedAzerTable, generateTable } from "../ai/generateTable";
 import { recap } from "../ai/recap";
 import { type AdventureLogNote, forCampaign, recapTitle, selectForRecap, stripFrontmatter } from "../notes/adventureLog";
-import { createTypedNote, notePath } from "./newNote";
-import { makeObsidianPorts } from "../obsidianPorts";
+import { createTypedNote, ensureFolder, notePath } from "./newNote";
 import { getApiKey } from "../settings";
 import { AZER_TYPE_KEY } from "../schema/frontmatter";
 import type { NotePorts } from "../ports";
 import type AzerPlugin from "../main";
-import { campaignContext } from "../campaignScan";
-import { type PickerState, campaignFromPick, campaignPicker, scopedFolder } from "../campaign";
+import { type PickerState, campaignFromPick, scopedFolder } from "../campaign";
 import { addCampaignField } from "../ui/campaignField";
 
 /** Adapt Obsidian's requestUrl to the client's Fetcher. */
@@ -51,10 +49,8 @@ export function registerAiCommands(plugin: AzerPlugin): void {
     name: "Generate table (AI)",
     callback: () => {
       if (!requireKey()) return;
-      const { refs, activePath } = campaignContext(plugin.app);
-      const state = campaignPicker(refs, activePath, plugin.folderExclusions());
-      promptForTable(plugin.app, state, async ({ name, prompt, campaign }) => {
-        const ports = makeObsidianPorts(plugin.app);
+      promptForTable(plugin.app, plugin.campaignPickerState(), async ({ name, prompt, campaign }) => {
+        const { ports } = plugin;
         const schema = plugin.tableSchema();
         const folder = scopedFolder(campaign, schema.defaultFolder);
         const path = notePath(folder, name);
@@ -84,12 +80,9 @@ export function registerAiCommands(plugin: AzerPlugin): void {
     name: "Recap recent sessions (AI)",
     callback: () => {
       if (!requireKey()) return;
-      const { refs, activePath } = campaignContext(plugin.app);
-      const exclude = plugin.folderExclusions();
-      const state = campaignPicker(refs, activePath, exclude);
-      promptForRecap(plugin.app, state, async ({ count, campaign }) => {
+      promptForRecap(plugin.app, plugin.campaignPickerState(), async ({ count, campaign }) => {
         const all = await gatherAdventureLog(plugin.app);
-        const selected = selectForRecap(forCampaign(all, campaign, exclude), count);
+        const selected = selectForRecap(forCampaign(all, campaign, plugin.folderExclusions()), count);
         if (selected.length === 0) {
           new Notice("No Adventure Log notes found to recap.");
           return;
@@ -97,9 +90,9 @@ export function registerAiCommands(plugin: AzerPlugin): void {
         const notice = new Notice("Generating recap…", 0);
         try {
           const summary = await recap(ask, selected);
-          const ports = makeObsidianPorts(plugin.app);
+          const { ports } = plugin;
           const folder = scopedFolder(campaign, plugin.settings.recapsFolder);
-          if (!ports.folderExists(folder)) await ports.createFolder(folder);
+          await ensureFolder(ports, folder);
           const handle = await ports.createFile(uniqueNotePath(ports, folder, recapTitle(selected)), summary);
           await ports.openFile(handle);
         } catch (err) {

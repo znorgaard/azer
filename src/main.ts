@@ -12,7 +12,7 @@ import type { NotePorts } from "./ports";
 import { registerAzerTable } from "./tables/codeBlock";
 import { registerAiCommands } from "./commands/aiCommands";
 import { campaignContext } from "./campaignScan";
-import { campaignPicker, scopedFolder } from "./campaign";
+import { type PickerState, campaignPicker, scopedFolder } from "./campaign";
 
 // Live backlinks table via Obsidian's native Bases: every note that links to the
 // current note, grouped by azer-type. `this.file` = the note the block lives in.
@@ -47,7 +47,7 @@ export default class AzerPlugin extends Plugin {
   settings: AzerSettings = mergeSettings(null);
   /** All note types, resolved from azer.yaml on load. */
   private schemas: TypeSchema[] = [];
-  private ports!: NotePorts;
+  ports!: NotePorts;
 
   async onload(): Promise<void> {
     await this.loadSettings();
@@ -132,11 +132,15 @@ export default class AzerPlugin extends Plugin {
     ]);
   }
 
-  private async newNote(schema: TypeSchema): Promise<void> {
+  /** Picker options and default for the vault's campaigns and the active note. */
+  campaignPickerState(): PickerState {
     const { refs, activePath } = campaignContext(this.app);
-    const state = campaignPicker(refs, activePath, this.folderExclusions());
+    return campaignPicker(refs, activePath, this.folderExclusions());
+  }
+
+  private async newNote(schema: TypeSchema): Promise<void> {
     try {
-      const result = await promptForNewNote(this.app, schema.label, state);
+      const result = await promptForNewNote(this.app, schema.label, this.campaignPickerState());
       if (!result) return;
       const folder = scopedFolder(result.campaign, schema.defaultFolder);
       await createTypedNote(this.ports, schema, result.name, folder);

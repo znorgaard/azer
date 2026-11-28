@@ -27,9 +27,7 @@ export async function createTypedNote(
   if (ports.fileExists(path)) {
     throw new Error(`A note already exists at ${path}`);
   }
-  if (!ports.folderExists(folder)) {
-    await ports.createFolder(folder);
-  }
+  await ensureFolder(ports, folder);
 
   const handle = await ports.createFile(path, body ?? schema.bodyTemplate);
   await ports.processFrontmatter(handle, (fm) => {
@@ -37,6 +35,11 @@ export async function createTypedNote(
   });
   await ports.openFile(handle);
   return handle;
+}
+
+/** Create `folder` unless it already exists. */
+export async function ensureFolder(ports: NotePorts, folder: string): Promise<void> {
+  if (!ports.folderExists(folder)) await ports.createFolder(folder);
 }
 
 /** The vault path of the note named `name` in `folder`. */
