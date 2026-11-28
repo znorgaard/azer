@@ -7,6 +7,12 @@ function isSettingsKey(key: string): key is keyof AzerSettings {
   return Object.hasOwn(SETTING_COERCERS, key);
 }
 
+/** The note-types description, split around the config file name. */
+const NOTE_TYPES_DESC = [
+  "Note types and their templates are defined in ",
+  " at your vault root. Edit that file and reload Obsidian to apply changes.",
+] as const;
+
 /** Row names/descriptions shared by the declarative definitions and the display() fallback. */
 const LABELS = {
   apiKey: {
@@ -19,7 +25,7 @@ const LABELS = {
   advanced: "Advanced",
   noteTypes: {
     name: "Note types",
-    desc: `Note types and their templates are defined in ${CONFIG_PATH} at your vault root. Edit that file and reload Obsidian to apply changes.`,
+    desc: NOTE_TYPES_DESC.join(CONFIG_PATH),
   },
 } as const;
 
@@ -63,7 +69,7 @@ export class AzerSettingTab extends PluginSettingTab {
           {
             // Plain-string desc for the search index
             ...LABELS.noteTypes,
-            render: (setting: Setting) => void setting.setDesc(this.noteTypesDesc()),
+            render: (setting: Setting) => void setting.setDesc(this.plugin.configLink(...NOTE_TYPES_DESC)),
           },
         ],
       },
@@ -96,18 +102,6 @@ export class AzerSettingTab extends PluginSettingTab {
     });
   }
 
-  private noteTypesDesc(): DocumentFragment {
-    const desc = new DocumentFragment();
-    desc.appendText("Note types and their templates are defined in ");
-    const configLink = desc.createEl("a", { text: CONFIG_PATH, href: "#" });
-    configLink.addEventListener("click", (e) => {
-      e.preventDefault();
-      void this.plugin.openConfigFile();
-    });
-    desc.appendText(" at your vault root. Edit that file and reload Obsidian to apply changes.");
-    return desc;
-  }
-
   /**
    * Imperative fallback for Obsidian < 1.13, which never calls
    * getSettingDefinitions(). Newer versions render the definitions above and
@@ -121,32 +115,19 @@ export class AzerSettingTab extends PluginSettingTab {
       new Setting(containerEl).setName(LABELS.apiKey.name).setDesc(LABELS.apiKey.desc),
     );
 
-    new Setting(containerEl).setName(LABELS.model.name).setDesc(LABELS.model.desc).addText((text) =>
-      text.setValue(this.plugin.settings.model).onChange(async (value) => {
-        await this.setControlValue("model", value);
-      }),
-    );
-
-    new Setting(containerEl)
-      .setName(LABELS.maxTokens.name)
-      .setDesc(LABELS.maxTokens.desc)
-      .addText((text) =>
-        text.setValue(String(this.plugin.settings.maxTokens)).onChange(async (value) => {
-          await this.setControlValue("maxTokens", value);
-        }),
-      );
-
-    new Setting(containerEl)
-      .setName(LABELS.recapsFolder.name)
-      .setDesc(LABELS.recapsFolder.desc)
-      .addText((text) =>
-        text.setValue(this.plugin.settings.recapsFolder).onChange(async (value) => {
-          await this.setControlValue("recapsFolder", value);
-        }),
-      );
+    for (const key of ["model", "maxTokens", "recapsFolder"] as const) {
+      new Setting(containerEl)
+        .setName(LABELS[key].name)
+        .setDesc(LABELS[key].desc)
+        .addText((text) =>
+          text.setValue(String(this.plugin.settings[key])).onChange(async (value) => {
+            await this.setControlValue(key, value);
+          }),
+        );
+    }
 
     new Setting(containerEl).setName(LABELS.advanced).setHeading();
 
-    new Setting(containerEl).setName(LABELS.noteTypes.name).setDesc(this.noteTypesDesc());
+    new Setting(containerEl).setName(LABELS.noteTypes.name).setDesc(this.plugin.configLink(...NOTE_TYPES_DESC));
   }
 }

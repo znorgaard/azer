@@ -13,25 +13,19 @@ export const DEFAULT_SETTINGS: AzerSettings = {
   recapsFolder: "Recaps",
 };
 
-/**
- * Build a fresh settings object from persisted plugin data.
- * Missing/invalid fields fall back to defaults; unknown keys drop.
- */
-export function mergeSettings(loaded: unknown): AzerSettings {
-  const data = (loaded ?? {}) as Partial<Record<keyof AzerSettings, unknown>>;
-  return {
-    model: coerceModel(data.model),
-    maxTokens: coerceMaxTokens(data.maxTokens),
-    recapsFolder: coerceRecapsFolder(data.recapsFolder),
-  };
-}
-
-/** Per-key coercion of raw values. */
+/** Per-key coercion of raw values; invalid values fall back to the default. */
 export const SETTING_COERCERS: { [K in keyof AzerSettings]: (value: unknown) => AzerSettings[K] } = {
-  model: coerceModel,
+  model: (value) => coerceTrimmed(value, DEFAULT_SETTINGS.model),
   maxTokens: coerceMaxTokens,
-  recapsFolder: coerceRecapsFolder,
+  recapsFolder: (value) => coerceTrimmed(value, DEFAULT_SETTINGS.recapsFolder),
 };
+
+/** Settings from persisted plugin data: invalid fields fall back to defaults; unknown keys drop. */
+export function mergeSettings(loaded: unknown): AzerSettings {
+  const data = (loaded ?? {}) as Record<string, unknown>;
+  const entries = Object.entries(SETTING_COERCERS).map(([key, coerce]) => [key, coerce(data[key])]);
+  return Object.fromEntries(entries) as AzerSettings;
+}
 
 /** Trim a string value, falling back to `fallback` for blanks and non-strings. */
 function coerceTrimmed(value: unknown, fallback: string): string {
@@ -39,20 +33,10 @@ function coerceTrimmed(value: unknown, fallback: string): string {
   return value.trim() || fallback;
 }
 
-/** Coerce a raw settings-control value into a `model`. */
-export function coerceModel(value: unknown): string {
-  return coerceTrimmed(value, DEFAULT_SETTINGS.model);
-}
-
-/** Coerce a raw settings-control value into a positive integer. */
-export function coerceMaxTokens(value: unknown): number {
+/** Coerce a number or numeric string to a positive integer. */
+function coerceMaxTokens(value: unknown): number {
   const n = typeof value === "string" ? Number.parseInt(value, 10) : typeof value === "number" ? Math.trunc(value) : Number.NaN;
   return Number.isFinite(n) && n >= 1 ? n : DEFAULT_SETTINGS.maxTokens;
-}
-
-/** Coerce a raw settings-control value into a valid `recapsFolder`. */
-export function coerceRecapsFolder(value: unknown): string {
-  return coerceTrimmed(value, DEFAULT_SETTINGS.recapsFolder);
 }
 
 /**
