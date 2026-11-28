@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { createTypedNote, notePath } from "../src/commands/newNote";
+import { createTypedNote, ensureFolder, notePath } from "../src/commands/newNote";
 import { TABLE_SCHEMA } from "../src/schema/defaultTypes";
 import { FakePorts } from "./fakes";
 import { NPC_SCHEMA } from "./schemaFixtures";
@@ -65,5 +65,20 @@ describe("createTypedNote", () => {
 describe("notePath", () => {
   it("joins the folder and trimmed name into a Markdown path", () => {
     expect(notePath("NPCs", "  Sildar ")).toBe("NPCs/Sildar.md");
+  });
+});
+
+describe("ensureFolder", () => {
+  it("creates a missing folder and leaves an existing one alone", async () => {
+    const ports = new FakePorts();
+    const created: string[] = [];
+    const orig = ports.createFolder.bind(ports);
+    ports.createFolder = async (p: string) => {
+      created.push(p);
+      return orig(p);
+    };
+    await ensureFolder(ports, "Recaps");
+    await ensureFolder(ports, "Recaps");
+    expect(created).toEqual(["Recaps"]);
   });
 });
