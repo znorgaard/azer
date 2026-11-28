@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { forCampaign, selectForRecap, stripFrontmatter, type AdventureLogNote } from "../src/notes/adventureLog";
+import { forCampaign, recapTitle, selectForRecap, stripFrontmatter, type AdventureLogNote } from "../src/notes/adventureLog";
 
 const note = (title: string, date: string, path = `${title}.md`): AdventureLogNote => ({
   title,
@@ -113,5 +113,38 @@ describe("forCampaign", () => {
     // Adventure Log/ is a type folder, so its notes belong to the vault root ("").
     const flat = note("S1", "2026-06-04", "Adventure Log/S1.md");
     expect(forCampaign([flat, enyr], "", new Set(["adventure log"]))).toEqual([flat]);
+  });
+});
+
+describe("recapTitle", () => {
+  it("spans the first and last dates", () => {
+    expect(recapTitle([note("a", "2026-06-01"), note("b", "2026-06-08")])).toBe("Recap 2026-06-01 to 2026-06-08");
+  });
+
+  it("uses one date when the span is a single day", () => {
+    expect(recapTitle([note("a", "2026-06-01")])).toBe("Recap 2026-06-01");
+  });
+
+  it("keeps only the day of a date-time", () => {
+    expect(recapTitle([note("a", "2026-06-01T19:00"), note("b", "2026-06-08T19:30")])).toBe(
+      "Recap 2026-06-01 to 2026-06-08",
+    );
+  });
+
+  it("replaces characters a file name can't hold", () => {
+    expect(recapTitle([note("a", "06/01/2026"), note("b", "June 8: finale")])).toBe(
+      "Recap 06-01-2026 to June 8- finale",
+    );
+  });
+
+  it("falls back to a plain title when dates are blank", () => {
+    expect(recapTitle([note("a", ""), note("b", "")])).toBe("Recap");
+    expect(recapTitle([note("a", ""), note("b", "2026-06-08")])).toBe("Recap 2026-06-08");
+  });
+});
+
+describe("recapTitle control characters", () => {
+  it("replaces a newline in a block-scalar date", () => {
+    expect(recapTitle([note("a", "June 1\nevening")])).toBe("Recap June 1-evening");
   });
 });

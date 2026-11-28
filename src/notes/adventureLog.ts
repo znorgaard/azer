@@ -1,3 +1,4 @@
+import { fileSafe } from "../fileNames";
 import { effectiveCampaign } from "../campaign";
 
 export interface AdventureLogNote {
@@ -50,4 +51,17 @@ export function stripFrontmatter(text: string): string {
   const close = lines.indexOf("---", open + 1);
   if (close === -1) return text;
   return lines.slice(close + 1).join("\n").trimStart();
+}
+
+const ISO_DAY = /^\d{4}-\d{2}-\d{2}/;
+
+/** A file-safe "Recap <first> to <last>" title from the notes' dates; "Recap" when they're blank. */
+export function recapTitle(notes: readonly AdventureLogNote[]): string {
+  const ends = [notes[0], notes[notes.length - 1]].map((n) => fileSafeDate(n?.date ?? ""));
+  const dates = [...new Set(ends.filter((d) => d !== ""))];
+  return dates.length === 0 ? "Recap" : `Recap ${dates.join(" to ")}`;
+}
+
+function fileSafeDate(date: string): string {
+  return date.match(ISO_DAY)?.[0] ?? fileSafe(date).trim();
 }

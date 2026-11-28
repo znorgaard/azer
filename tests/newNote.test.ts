@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { createTypedNote } from "../src/commands/newNote";
+import { createTypedNote, notePath } from "../src/commands/newNote";
 import { TABLE_SCHEMA } from "../src/schema/defaultTypes";
 import { FakePorts } from "./fakes";
 import { NPC_SCHEMA } from "./schemaFixtures";
@@ -59,5 +59,11 @@ describe("createTypedNote", () => {
     const ports = new FakePorts();
     await createTypedNote(ports, NPC_SCHEMA, "Ghost", "NPCs", "");
     expect(ports.files.get("NPCs/Ghost.md")?.body).toBe("");
+  });
+});
+
+describe("notePath", () => {
+  it("joins the folder and trimmed name into a Markdown path", () => {
+    expect(notePath("NPCs", "  Sildar ")).toBe("NPCs/Sildar.md");
   });
 });
