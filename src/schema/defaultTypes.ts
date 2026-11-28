@@ -14,6 +14,34 @@ export const TABLE_SCHEMA: TypeSchema = {
   bodyTemplate: "```azer-table\ndie: d20\nFirst result\nSecond result\n```\n",
 };
 
+/** A live Bases table of notes linking here, grouped by `azer-type` via the `Azer_Type` alias Bases needs. */
+export const BACKLINKS_BASE_BLOCK = `\`\`\`base
+filters:
+  and:
+    - file.hasLink(this.file)
+formulas:
+  info: role + summary
+  Azer_Type: note["azer-type"]
+views:
+  - type: table
+    name: Backlinks
+    groupBy:
+      property: formula.Azer_Type
+      direction: DESC
+    order:
+      - file.name
+      - formula.info
+      - file.mtime
+    sort:
+      - property: formula.info
+        direction: DESC
+\`\`\`
+`;
+
+function indent(text: string, pad: string): string {
+  return text.replace(/^(?=.)/gm, pad);
+}
+
 /**
  * Written verbatim to `azer.yaml` at the vault root on first run (when the file
  * is absent). The source of truth for note types thereafter — users edit,
@@ -52,28 +80,7 @@ export const DEFAULT_TYPES_YAML = `# Azer note types — edit this file to add, 
 
     ## Backlinks
 
-    \`\`\`base
-    filters:
-      and:
-        - file.hasLink(this.file)
-    formulas:
-      info: role + summary
-      Azer_Type: note["azer-type"]
-    views:
-      - type: table
-        name: Backlinks
-        groupBy:
-          property: formula.Azer_Type
-          direction: DESC
-        order:
-          - file.name
-          - formula.info
-          - file.mtime
-        sort:
-          - property: formula.info
-            direction: DESC
-    \`\`\`
-
+${indent(BACKLINKS_BASE_BLOCK, "    ")}
 - id: session
   label: Session
   folder: Sessions
@@ -123,28 +130,7 @@ export const DEFAULT_TYPES_YAML = `# Azer note types — edit this file to add, 
 
     ## Backlinks
 
-    \`\`\`base
-    filters:
-      and:
-        - file.hasLink(this.file)
-    formulas:
-      info: role + summary
-      Azer_Type: note["azer-type"]
-    views:
-      - type: table
-        name: Backlinks
-        groupBy:
-          property: formula.Azer_Type
-          direction: DESC
-        order:
-          - file.name
-          - formula.info
-          - file.mtime
-        sort:
-          - property: formula.info
-            direction: DESC
-    \`\`\`
-
+${indent(BACKLINKS_BASE_BLOCK, "    ")}
 - id: pc
   label: PC
   folder: PCs
@@ -158,28 +144,7 @@ export const DEFAULT_TYPES_YAML = `# Azer note types — edit this file to add, 
 
     ## Backlinks
 
-    \`\`\`base
-    filters:
-      and:
-        - file.hasLink(this.file)
-    formulas:
-      info: role + summary
-      Azer_Type: note["azer-type"]
-    views:
-      - type: table
-        name: Backlinks
-        groupBy:
-          property: formula.Azer_Type
-          direction: DESC
-        order:
-          - file.name
-          - formula.info
-          - file.mtime
-        sort:
-          - property: formula.info
-            direction: DESC
-    \`\`\`
-
+${indent(BACKLINKS_BASE_BLOCK, "    ")}
 - id: table
   label: Table
   folder: Tables

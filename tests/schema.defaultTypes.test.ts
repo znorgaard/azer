@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { parse } from "yaml";
 import { validateCustomTypes } from "../src/schema/customTypes";
-import { DEFAULT_TYPES_YAML, TABLE_SCHEMA } from "../src/schema/defaultTypes";
+import { BACKLINKS_BASE_BLOCK, DEFAULT_TYPES_YAML, TABLE_SCHEMA } from "../src/schema/defaultTypes";
 
 // The seed is parsed by Obsidian's `parseYaml` in production; here we parse it
 // with the `yaml` package (same YAML 1.2 semantics for this simple document)
@@ -34,6 +34,12 @@ describe("DEFAULT_TYPES_YAML", () => {
       { key: "npcs", default: [] },
       { key: "locations", default: [] },
     ]);
+  });
+
+  it("ends the npc, location, and pc bodies with the insertable backlinks block", () => {
+    for (const id of ["npc", "location", "pc"]) {
+      expect(types.find((t) => t.azerType === id)?.bodyTemplate.endsWith(BACKLINKS_BASE_BLOCK)).toBe(true);
+    }
   });
 
   it("carries the table body template that TABLE_SCHEMA also holds", () => {
