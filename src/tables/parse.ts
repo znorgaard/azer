@@ -34,6 +34,16 @@ const WEIGHT_PREFIX = /^(\d+)x\s+(.+)$/;
 // thread (its cost grows with both the dice count and the widening sum axis).
 const MAX_POOL_DICE = 100;
 
+/** The die's display label: `d20` for a single die, `2d6` for a pool. */
+export function dieLabel(die: DieSpec): string {
+  return die.n === 1 ? `d${die.m}` : `${die.n}d${die.m}`;
+}
+
+/** Whether `line` is a `die:` directive, which {@link parseTable} never reads as an entry. */
+export function isDieLine(line: string): boolean {
+  return DIE_LINE.test(line);
+}
+
 /** Parse a die token (`d20`, `2d6`) into a spec, or null if malformed/non-standard. */
 function parseDieSpec(token: string): DieSpec | null {
   const vm = token.match(DIE_VALUE);

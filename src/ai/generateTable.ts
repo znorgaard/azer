@@ -1,6 +1,5 @@
 import { AIError, type Complete } from "./client";
-import { apportion, apportionPool } from "../tables/apportion";
-import { type Die, type DieSpec, type ParsedEntry, VALID_DICE, parseTable } from "../tables/parse";
+import { type Die, type DieSpec, type ParsedEntry, VALID_DICE, dieLabel, isDieLine, parseTable } from "../tables/parse";
 
 export const TABLE_SYSTEM =
   "You generate Dungeons & Dragons random tables in a specific text format.\n" +
@@ -41,13 +40,11 @@ export function chooseDie(current: Die, entryCount: number): Die | null {
 
 function renderBody(die: DieSpec, entries: readonly ParsedEntry[]): string {
   const lines = entries.map((e) => {
-    if (e.weight > 1) return `${e.weight}x ${e.text}`;
-    // Guard a weight-1 entry whose text literally starts with an `Nx ` prefix,
-    // so re-parsing the rendered body doesn't reinterpret it as a weight.
-    return /^\d+x\s/.test(e.text) ? `1x ${e.text}` : e.text;
+    // A bare text that looks like a weight or a die line would re-parse as one.
+    const ambiguous = /^\d+x\s/.test(e.text) || isDieLine(e.text);
+    return e.weight > 1 || ambiguous ? `${e.weight}x ${e.text}` : e.text;
   });
-  const label = die.n === 1 ? `d${die.m}` : `${die.n}d${die.m}`;
-  return `die: ${label}\n${lines.join("\n")}`;
+  return `die: ${dieLabel(die)}\n${lines.join("\n")}`;
 }
 
 /** How many distinct results a pool of `n` dice of `m` faces can roll (2d6 → 11). */
@@ -84,15 +81,7 @@ function repairTable(text: string): RepairResult {
     die = { n: 1, m };
   }
 
-  const body = renderBody(die, parsed.table.entries);
-  // Re-validate the rendered body end-to-end (catches e.g. an entry whose text
-  // is itself a `die:` line, which would make the reconstruction ambiguous).
-  const recheck = parseTable(body);
-  if (!recheck.ok) return { ok: false, error: recheck.error };
-  const rd = recheck.table.die;
-  const weights = recheck.table.entries.map((e) => e.weight);
-  const fit = rd.n === 1 ? apportion(rd.m, weights) : apportionPool(rd.n, rd.m, weights);
-  return fit.ok ? { ok: true, body } : { ok: false, error: fit.error };
+  return { ok: true, body: renderBody(die, parsed.table.entries) };
 }
 
 /**
